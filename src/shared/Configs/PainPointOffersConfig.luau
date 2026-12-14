@@ -2,16 +2,16 @@
 	PainPointOffersConfig
 
 	Tuning for PainPointOffersService: the pack offers made at the moment a
-	player hits a wall (caught by a guard -> a Speed pack, "Not Enough Money" ->
+	player hits a wall (caught by a guard -> a Strength pack, "Not Enough Money" ->
 	a Cash pack) instead of waiting for them to find the Shop on their own.
 	Which pack is offered is worked out from PacksConfig; this file paces how
-	often offers can appear and how the Speed one presents itself.
+	often offers can appear and how the Strength one presents itself.
 
 	The two arrive differently on purpose. A Cash offer follows a failed
 	purchase, so the player is standing at a sign in their own base and a Robux
-	dialog is fine there. A Speed offer follows a guard catch, mid-chase, where
+	dialog is fine there. A Strength offer follows a guard catch, mid-chase, where
 	a dialog would cover the screen and swallow their input - so it slides in as
-	HUD.PurchaseSpeedPopup (PurchaseSpeedPopupController) and only prompts the
+	HUD.PurchaseStrengthPopup (PurchaseStrengthPopupController) and only prompts the
 	product if they actually tap it.
 ]]
 
@@ -19,7 +19,7 @@ local PainPointOffersConfig = {}
 
 -- Seconds before the same kind of offer can prompt the same player again.
 PainPointOffersConfig.Cooldowns = {
-	Speed = 10,
+	Strength = 10,
 	Cash = 2,
 }
 
@@ -39,11 +39,11 @@ PainPointOffersConfig.GLOBAL_COOLDOWN = 2
 -- off, which is also how to test every offer without waiting.
 PainPointOffersConfig.MIN_AREA = "WetLands"
 
--- Seconds between a guard catch and its Speed offer, so the knockback and red
+-- Seconds between a guard catch and its Strength offer, so the knockback and red
 -- flash land before the popup slides in.
 PainPointOffersConfig.CAUGHT_PROMPT_DELAY = 1
 
--- The Speed offer's popup (HUD.PurchaseSpeedPopup): it slides down from above
+-- The Strength offer's popup (HUD.PurchaseStrengthPopup): it slides down from above
 -- the screen, bobs there under the Floaty tag while the player decides, then
 -- flies back up. Tapping it is what prompts the dev product, so these numbers
 -- are the whole window they have to notice and hit it.

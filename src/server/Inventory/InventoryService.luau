@@ -9,6 +9,9 @@ local AnimalsConfig = require(ReplicatedStorage.Shared.Configs.AnimalsConfig)
 local InventoryConfig = require(ReplicatedStorage.Shared.Configs.InventoryConfig)
 local WeightConfig = require(ReplicatedStorage.Shared.Configs.WeightConfig)
 
+--//Modules
+local ClaimShowcase = require(ReplicatedStorage.Shared.Modules.ClaimShowcase)
+
 --//Packages
 local AnimalStatsGui = require(ReplicatedStorage.Shared.Packages.AnimalStatsGui)
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
@@ -29,6 +32,9 @@ local IndexService
 -- cycle. Only read from BuildAnimalModel, which needs a Tool in a player's
 -- hand and so likewise can't run before Start.
 local AnimalsService
+-- Same again: SellService requires this module. Read when a Tool is built,
+-- which needs a loaded profile and so can't run before Start either.
+local SellService
 
 local AnimalModels = ReplicatedStorage.Shared.Assets.Animals
 
@@ -242,6 +248,8 @@ local function CreateAnimalTool(animalName: string, scale: number, animalId: str
 	tool:SetAttribute("AnimalId", animalId)
 	tool:SetAttribute("Category", "Pets")
 	tool:SetAttribute(InventoryConfig.RARITY_ATTRIBUTE, AnimalsConfig.GetRarity(animalName))
+	-- What the sell panel shows and totals; SellService pays the same figure.
+	tool:SetAttribute("SellValue", SellService.GetAnimalValue(animalName, scale))
 
 	local handle = PartUtils.createToolHandle()
 	handle.Parent = tool
@@ -253,6 +261,16 @@ local function CreateAnimalTool(animalName: string, scale: number, animalId: str
 		DestroyAnimalModel(tool)
 	end)
 
+	return tool
+end
+
+-- SpawnsEggsService builds the egg Tool; the sell price is stamped here, on the
+-- side of the require cycle that can see SellService.
+local function CreateEggTool(eggName: string, eggScale: number, eggId: string): Tool?
+	local tool = SpawnsEggsService.CreateEggTool(eggName, eggScale, eggId)
+	if tool then
+		tool:SetAttribute("SellValue", SellService.GetEggValue(eggName, eggScale))
+	end
 	return tool
 end
 
@@ -296,13 +314,15 @@ function InventoryService.GrantEggWithId(player: Player, eggId: string, eggName:
 		return -- profile isn't loaded (yet)
 	end
 
-	local tool = SpawnsEggsService.CreateEggTool(eggName, eggScale, eggId)
+	local tool = CreateEggTool(eggName, eggScale, eggId)
 	if not tool then
 		return
 	end
 
 	inventoryEggs[eggId] = { EggName = eggName, EggScale = eggScale }
 	tool.Parent = backpack
+	-- Fresh eggs and received gifts both come through here, and both are a claim.
+	ClaimShowcase.Egg(player, eggName)
 end
 
 -- GrantEgg for a grant with a reveal to play first: saved to the profile now,
@@ -317,11 +337,13 @@ function InventoryService.GrantEggAfter(player: Player, eggName: string, eggScal
 	inventoryEggs[eggId] = { EggName = eggName, EggScale = eggScale }
 
 	task.delay(toolDelay, function()
-		-- Gone from the profile if Sell All took it during the delay.
+		-- Gone from the profile if it was sold during the delay.
 		local backpack = player:FindFirstChildOfClass("Backpack")
 		if not backpack or not inventoryEggs[eggId] then
 			return
 		end
+		-- Shown as the reveal ends rather than at the grant, along with the Tool.
+		ClaimShowcase.Egg(player, eggName)
 
 		-- A respawn during the delay rebuilds every Tool from the profile, this one included.
 		for _, container in { backpack, player.Character } do
@@ -332,7 +354,7 @@ function InventoryService.GrantEggAfter(player: Player, eggName: string, eggScal
 			end
 		end
 
-		local tool = SpawnsEggsService.CreateEggTool(eggName, eggScale, eggId)
+		local tool = CreateEggTool(eggName, eggScale, eggId)
 		if tool then
 			tool.Parent = backpack
 		end
@@ -375,7 +397,11 @@ end
 -- equivalent Tool sharing that same id - same shape as GrantEgg.
 function InventoryService.GrantAnimal(player: Player, animalName: string, scale: number)
 	IndexService.MarkDiscovered(player, animalName)
-	InventoryService.GrantAnimalWithId(player, HttpService:GenerateGUID(false), animalName, scale)
+	-- Shown here rather than in GrantAnimalWithId, which also carries a base pet
+	-- back into the backpack - that's a move, not a claim.
+	if InventoryService.GrantAnimalWithId(player, HttpService:GenerateGUID(false), animalName, scale) then
+		ClaimShowcase.Animal(player, animalName)
+	end
 	TutorialService.CompleteSection(player, "HatchEgg")
 end
 
@@ -383,24 +409,26 @@ end
 -- one being minted - used by AnimalsService.UnequipBaseAnimal so the id stays
 -- the same across the BaseAnimals -> InventoryAnimals round trip (a fresh id
 -- here would desync it from anything else still referencing the old one).
-function InventoryService.GrantAnimalWithId(player: Player, animalId: string, animalName: string, scale: number)
+-- Returns whether the animal was actually handed over.
+function InventoryService.GrantAnimalWithId(player: Player, animalId: string, animalName: string, scale: number): boolean
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	if not backpack then
-		return
+		return false
 	end
 
 	local inventoryAnimals = DataManager.Get(player, "InventoryAnimals")
 	if not inventoryAnimals then
-		return -- profile isn't loaded (yet)
+		return false -- profile isn't loaded (yet)
 	end
 
 	local tool = CreateAnimalTool(animalName, scale, animalId)
 	if not tool then
-		return
+		return false
 	end
 
 	inventoryAnimals[animalId] = { AnimalName = animalName, Scale = scale }
 	tool.Parent = backpack
+	return true
 end
 
 -- Mirror of GrantAnimal: pulls an animal back out of the player's profile
@@ -466,7 +494,7 @@ function InventoryService.GiveInventoryTools(player: Player)
 
 	if inventoryEggs then
 		for eggId, eggData in inventoryEggs do
-			local tool = SpawnsEggsService.CreateEggTool(eggData.EggName, eggData.EggScale, eggId)
+			local tool = CreateEggTool(eggData.EggName, eggData.EggScale, eggId)
 			if tool then
 				tool.Parent = backpack
 			end
@@ -486,6 +514,7 @@ end
 function InventoryService.Start(Services)
 	IndexService = Services.IndexService
 	AnimalsService = Services.AnimalsService
+	SellService = Services.SellService
 
 	for _, player in Players:GetPlayers() do
 		InventoryService.SetupPlayer(player)

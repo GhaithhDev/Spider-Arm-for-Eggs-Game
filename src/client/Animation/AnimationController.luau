@@ -163,7 +163,7 @@ end
 
 -- Played on player characters on demand, with nothing else loading them first -
 -- downloaded up front so the first play isn't held back by the asset fetch.
-local PRELOADED_ANIMATIONS = { "RiderSitR15", "RiderSitR6", "Carry", "BatSwing", "PlayerTreadmillRun" }
+local PRELOADED_ANIMATIONS = { "RiderSitR15", "RiderSitR6", "Carry", "BatSwing" }
 
 local function PreloadAnimations()
 	local animations = {}

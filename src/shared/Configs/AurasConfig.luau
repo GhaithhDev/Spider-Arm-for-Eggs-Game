@@ -12,8 +12,8 @@ export type Item = {
 -- ReplicatedStorage.Shared.Assets.Auras part name exactly (equip visuals are
 -- looked up by this same id).
 --
--- Multiplier scales Speed gained on the treadmill (see
--- TrailsAndAurasService.GetSpeedMultiplier) and must match the "x<n> Speed
+-- Multiplier scales Strength gained on the training station (see
+-- TrailsAndAurasService.GetStrengthMultiplier) and must match the "x<n> Strength
 -- Boost" label authored on each card. CashCost is spent through
 -- CurrencyService.TrySpend, and the card's price label is written from it.
 AurasConfig.Items = {

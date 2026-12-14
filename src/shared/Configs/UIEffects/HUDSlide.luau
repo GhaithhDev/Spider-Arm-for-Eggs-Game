@@ -36,7 +36,7 @@ return {
 	-- Left where they are.
 	Skip = {
 		-- Slides itself, out of the same top edge, and bobs while it rests there.
-		PurchaseSpeedPopup = true,
+		PurchaseStrengthPopup = true,
 		-- RayBackground's CanvasGroup, parented beside its host rather than inside
 		-- it. It already follows the host's Position, so moving it too would double
 		-- every offset.

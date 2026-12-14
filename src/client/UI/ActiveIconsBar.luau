@@ -13,7 +13,7 @@
 	from its EndsAt (server time) and slides HUD.Night/Morning between its
 	TopPosition and DownPosition attributes so the strip has room underneath.
 
-	Keys are namespaced by the caller ("Event:UFO", "Boost:SpeedBoost"). Calls
+	Keys are namespaced by the caller ("Event:UFO", "Boost:StrengthBoost"). Calls
 	made before HUD has replicated are kept and built once Start finds it, so
 	no caller ever has to wait on the UI. A button whose countdown reaches zero
 	shows 00:00 until its owner removes it.

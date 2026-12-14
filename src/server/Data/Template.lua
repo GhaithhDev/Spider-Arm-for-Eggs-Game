@@ -8,10 +8,10 @@ local Template = {
 	InventoryAnimals = {},
 	BaseAnimals = {},
 
-	TreadmillLevel = 1,
+	StationLevel = 1, -- training station level (TrainingStationConfig.Levels)
 	BaseLevel = 1,
 
-	Speed = 1,
+	Strength = 1,
 	Rebirths = 0,
 
 	OwnedPasses = {},
@@ -26,9 +26,22 @@ local Template = {
 	EquippedBat = "",
 
 	DiscoveredAnimals = {},
-	ClaimedIndexRewards = {}, -- keyed by animal name, one Cash/Speed claim each
+	ClaimedIndexRewards = {}, -- keyed by animal name, one Cash/Strength claim each
 
 	TutorialCompleted = false,
+
+	-- Most pipes passed in one Flappy Bird run (MiniGamesService).
+	FlappyBest = 0,
+
+	-- The shop gift being bought ({ UserId, GiftId }, ShopGiftService), so its
+	-- receipt knows who it's for; {} when none.
+	PendingShopGift = {},
+
+	-- The daily deal (DailyDealService): the UTC day number of the last deal
+	-- bought, and of the one being bought (its receipt pays that day's deal,
+	-- even if it lands after midnight).
+	DailyDealBoughtDay = 0,
+	DailyDealPendingDay = 0,
 
 	-- Days claimed in the current 7-day cycle (0..7) and os.time() of the last
 	-- claim (0 = never). Both scalar so they replicate to Player.PlayerData.

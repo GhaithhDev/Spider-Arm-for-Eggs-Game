@@ -15,4 +15,7 @@ OfflineEarningsConfig.OFFLINE_RATE = 1
 -- most this much of the absence.
 OfflineEarningsConfig.HEARTBEAT_SECONDS = 30
 
+-- Fade for HUD.OfflineMoney, the per-day figure shown while in your base.
+OfflineEarningsConfig.HUD_FADE_TWEEN_INFO = TweenInfo.new(0.4)
+
 return OfflineEarningsConfig

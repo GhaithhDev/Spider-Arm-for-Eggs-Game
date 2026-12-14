@@ -7,7 +7,7 @@
 	(published by the server's AffordabilityService) is set, and popped in
 	again whenever one of them changes to a new target.
 
-	Attach(anchor, keys, side) is the reusable piece - TreadmillController and
+	Attach(anchor, keys, side) is the reusable piece - TrainingStationController and
 	PlotUpgradeController call it on their client-cloned plot signs, Start()
 	calls it on the two Hub shop signs. Sizing follows GuardAlertController's
 	findings: BillboardGui Size.Scale is plain studs whatever it's adorned to,

@@ -149,7 +149,6 @@ return {
 	["Storm GriffinWakeup"] = "rbxassetid://81814448936663",
 
 	--Other animations
-	PlayerTreadmillRun = "rbxassetid://913376220",
 	Carry = "rbxassetid://140504368597624",
 	BatSwing = "rbxassetid://86249763798042",
 

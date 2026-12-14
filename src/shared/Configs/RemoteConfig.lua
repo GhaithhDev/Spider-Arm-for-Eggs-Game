@@ -3,15 +3,16 @@ return {
 		Notify = { Name = "Notify", Type = "Event" },
 		Confetti = { Name = "Conffeti", Type = "Event"},
 		SecretEggSpawned = { Name = "SecretEggSpawned", Type = "Event" }, -- Server to all clients (eggName, areaName) - Secret or Eternal egg
+		ClaimShowcase = { Name = "ClaimShowcase", Type = "Event" }, -- Server to client (kind: ClaimShowcaseConfig.Kinds, value: amount or egg/animal name)
 	},
 
 	Monetization = {
 		ShowPurchaseLoading = { Name = "ShowPurchaseLoading", Type = "Event" },
 		-- Server to one client (packIndex, amount): a guard caught them, so show
-		-- the Speed pack offer as HUD.PurchaseSpeedPopup instead of a Robux
+		-- the Strength pack offer as HUD.PurchaseStrengthPopup instead of a Robux
 		-- dialog mid-chase. Tapping it fires Shop.RequestPackPurchase like any
 		-- Shop tile, so nothing here fulfils a purchase.
-		ShowSpeedOffer = { Name = "ShowSpeedOffer", Type = "Event" },
+		ShowStrengthOffer = { Name = "ShowStrengthOffer", Type = "Event" },
 	},
 
 	GroupRewards = {
@@ -30,6 +31,7 @@ return {
 
 	UIEffects = {
 		FlashScreen = { Name = "FlashScreen", Type = "Event" }, -- Server to client (mode: "White" | "Green" | "Red", overrideFadeTime: number?)
+		CircleTransition = { Name = "CircleTransition", Type = "Event" }, -- Server to client (duration: number, hold: number)
 	},
 
 	Sounds = {
@@ -47,8 +49,8 @@ return {
 		RequestRobuxPurchase = { Name = "RequestRobuxPurchase", Type = "Event" },
 		EquipItem = { Name = "EquipItem", Type = "Function" },
 
-		SellHoldingTool = { Name = "SellHoldingTool", Type = "Event"  },
-		SellAll = {Name = "SellAll", Type = "Event"}
+		-- A Function so the panel only plays the sell sound for a sale that went through.
+		SellSelected = { Name = "SellSelected", Type = "Function" }, -- (itemIds: {string}) -> boolean
 	},
 
 	Eggs = {
@@ -79,13 +81,48 @@ return {
 		Dismount = { Name = "DismountAnimal", Type = "Event" }, -- Client to server
 	},
 
-	Treadmill = {
-		RequestUpgrade = { Name = "RequestTreadmillUpgrade", Type = "Event" }, -- Client to server
-		RequestX2Boost = { Name = "RequestTreadmillX2Boost", Type = "Event" }, -- Client to server; answered via PlayerData.TreadmillX2Active
+	SpiderArms = {
+		-- Client to server (climbing: boolean): the local player's arms grabbed
+		-- or let go of a wall. Only replicates it (SpiderClimbConfig.CLIMBING_ATTRIBUTE)
+		-- so every client's arms grip the wall; movement stays client-side.
+		SetClimbing = { Name = "SetSpiderClimbing", Type = "Event" },
+	},
+
+	Station = {
+		RequestUpgrade = { Name = "RequestStationUpgrade", Type = "Event" }, -- Client to server
+		RequestX2Boost = { Name = "RequestStationX2Boost", Type = "Event" }, -- Client to server; answered via PlayerData.StationX2Active
+		RequestStopTraining = { Name = "RequestStopTraining", Type = "Event" }, -- Client to server: the STOP button or a jump
 	},
 
 	Base = {
 		RequestUpgrade = { Name = "RequestBaseUpgrade", Type = "Event" }, -- Client to server
+	},
+
+	ShopGift = {
+		-- Client to server (giftId, targetUserId): buy a shop item for another
+		-- player in the server (ShopGiftConfig.Items).
+		Send = { Name = "ShopGiftSend", Type = "Event" },
+		-- Server to client (giftId, targetUserId): the gift went through, so the
+		-- picker closes.
+		Sent = { Name = "ShopGiftSent", Type = "Event" },
+	},
+
+	Offers = {
+		-- Client to server, no args: the daily deal's Buy button. The server
+		-- checks the offer and prompts its product.
+		BuyDailyDeal = { Name = "OffersBuyDailyDeal", Type = "Event" },
+	},
+
+	Affordability = {
+		-- Server to client (key, id): a Cash gain made something pricier affordable
+		-- (AffordabilityService -> NewItemPopupController).
+		NewAffordable = { Name = "NewAffordable", Type = "Event" },
+	},
+
+	MiniGames = {
+		StartFlappyRun = { Name = "StartFlappyRun", Type = "Event" }, -- Client to server, on a run's first flap
+		-- Function (pipes) -> { Reward, Best }?, nil when there was no run to finish.
+		FinishFlappyRun = { Name = "FinishFlappyRun", Type = "Function" },
 	},
 
 	FreeGifts = {
@@ -107,9 +144,9 @@ return {
 		-- marking Treadmill tiles owned - same reasoning as Inventory's
 		-- GetInventoryStatus.
 		GetShopStatus = { Name = "GetShopStatus", Type = "Function" },
-		RequestSpeedBoost = { Name = "RequestSpeedBoost", Type = "Event" },
+		RequestStrengthBoost = { Name = "RequestStrengthBoost", Type = "Event" },
 		RequestServerBoost = { Name = "RequestServerBoost", Type = "Event" },
-		-- Client to server (packType "Money"|"Speed", index) - one remote for
+		-- Client to server (packType "Money"|"Strength", index) - one remote for
 		-- both pack sections, the way RequestGamePassPurchase is generic over
 		-- GamePasses categories.
 		RequestPackPurchase = { Name = "RequestPackPurchase", Type = "Event" },
@@ -127,6 +164,8 @@ return {
 		RunCommand = { Name = "AdminRunCommand", Type = "Function" }, -- (command, args) -> ok, message
 		ResolveTarget = { Name = "AdminResolveTarget", Type = "Function" }, -- (name) -> resolution
 		GetStatus = { Name = "AdminGetStatus", Type = "Function" }, -- () -> isAdmin
+		-- Inspect / Server Info: (command, args) -> { Title, Lines } or nil, error
+		GetInfo = { Name = "AdminGetInfo", Type = "Function" },
 		AdminAnnouncement = { Name = "AdminAnnouncement", Type = "Event" },
 	},
 

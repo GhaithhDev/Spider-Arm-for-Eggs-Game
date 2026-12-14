@@ -31,6 +31,7 @@ local tutorialBeam = ReplicatedStorage.Shared.Assets.Tutorial.TutorialBeam
 --//Configs
 local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
 local TrailsConfig = require(ReplicatedStorage.Shared.Configs.TrailsConfig)
+local TrainingStationConfig = require(ReplicatedStorage.Shared.Configs.TrainingStationConfig)
 local TutorialConfig = require(ReplicatedStorage.Shared.Configs.TutorialConfig)
 
 --//Packages
@@ -43,7 +44,7 @@ local GrowingEggGuiController = require(script.Parent.Parent.Eggs.GrowingEggGuiC
 local ObjectiveIndicatorController = require(script.Parent.ObjectiveIndicatorController)
 local PopupController = require(script.Parent.PopupController)
 local SoundController = require(script.Parent.Parent.Sound.SoundController)
-local TreadmillController = require(script.Parent.Parent.Plot.TreadmillController)
+local TrainingStationModels = require(script.Parent.Parent.Training.TrainingStationModels)
 local UIHighlightController = require(script.Parent.UIHighlightController)
 local UIRef = require(script.Parent.UIRef)
 
@@ -148,9 +149,9 @@ local function GrowingEgg(): Model?
 	return first
 end
 
--- The client-spawned treadmill model, or its marker part before it exists.
-local function TreadmillTarget(): Instance?
-	local model = TreadmillController.GetTreadmillModel()
+-- The client-placed training station model, or its marker part before it exists.
+local function StationTarget(): Instance?
+	local model = TrainingStationModels.GetLocal()
 	if model then
 		return model
 	end
@@ -158,7 +159,7 @@ local function TreadmillTarget(): Instance?
 	local functional = Workspace:FindFirstChild("Functional")
 	local markersFolder = functional and functional:FindFirstChild("BaseItemsSpawnCFrames")
 	local markers = plotNumber and markersFolder and markersFolder:FindFirstChild(plotNumber)
-	return markers and markers:FindFirstChild("TreadmillCFrame")
+	return markers and markers:FindFirstChild(TrainingStationConfig.STATION_MARKER)
 end
 
 -- A Hub shop's model (Map.Hub.<shop>.<shop>, the thing AffordNoticeController hangs the
@@ -314,8 +315,8 @@ local sectionTargets: { [string]: () -> (Instance?, boolean) } = {
 	PlacePet = function()
 		return GetBaseModel().PrimaryPart, false
 	end,
-	Treadmill = function()
-		return TreadmillTarget(), true
+	Station = function()
+		return StationTarget(), true
 	end,
 }
 

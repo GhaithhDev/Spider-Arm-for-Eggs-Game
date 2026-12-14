@@ -5,23 +5,23 @@ local EggsConfig = require(ReplicatedStorage.Shared.Configs.EggsConfig)
 
 local IndexConfig = {}
 
--- Cash/Speed granted once per animal, claimable after it's been discovered.
+-- Cash/Strength granted once per animal, claimable after it's been discovered.
 -- Derived from the animal's MoneyPerSecond so a new animal needs no entry
--- here: Chicken (10/s) pays 1,500 cash / 100 speed, Kraken (250,000/s) pays
+-- here: Chicken (10/s) pays 1,500 cash / 100 strength, Kraken (250,000/s) pays
 -- 37.5M / 2.5M. Cash is 2.5 min of that animal's base income - a nice bump,
 -- not a skip (at 1,000 GreenFields alone paid more than its first 40 min of
 -- upgrades cost).
 IndexConfig.CASH_PER_MPS = 150
-IndexConfig.SPEED_PER_MPS = 10
+IndexConfig.STRENGTH_PER_MPS = 10
 
-function IndexConfig.GetAnimalReward(animalName: string): { Cash: number, Speed: number }?
+function IndexConfig.GetAnimalReward(animalName: string): { Cash: number, Strength: number }?
 	local moneyPerSecond = AnimalsConfig.GetMoneyPerSecond(animalName)
 	if not moneyPerSecond then
 		return nil
 	end
 	return {
 		Cash = moneyPerSecond * IndexConfig.CASH_PER_MPS,
-		Speed = moneyPerSecond * IndexConfig.SPEED_PER_MPS,
+		Strength = moneyPerSecond * IndexConfig.STRENGTH_PER_MPS,
 	}
 end
 

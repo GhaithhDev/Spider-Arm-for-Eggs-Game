@@ -1,16 +1,50 @@
+--[[
+	PlotController
+
+	Finds the local player's base and tracks whether they're standing in it
+	(IsInBase / InBaseChanged). Over that base hangs the "Your Pen!" icon (a
+	clone of Shared.Assets.PenGui) with a white outline on the base, guiding
+	the player home: it grows in only while they're away from the base, in the
+	hub, and not training on their station (PlotConfig.ICON_*), and shrinks
+	away otherwise.
+
+	Reads Workspace.Functional.Spawns.Plots.<plot> (Owner attribute, base
+	Model) and PlayerData.OnStation.
+]]
+
+--//Services
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+--//Configs
 local PlotConfig = require(ReplicatedStorage.Shared.Configs.PlotConfig)
+local TrainingStationConfig = require(ReplicatedStorage.Shared.Configs.TrainingStationConfig)
+
+--//Controllers
+local PlayerDataClient = require(script.Parent.Parent.Data.PlayerDataClient)
+local ZoneController = require(script.Parent.Parent.Zones.ZoneController)
 
 local PenGuiTemplate = ReplicatedStorage.Shared.Assets.PenGui
 
 local localPlayer = Players.LocalPlayer
 
 local PlotController = {}
+
+-- Mirrors PlayerData.OnStation: the station is next to the base, but the icon
+-- would block the view of the targets.
+local isTraining = false
+
+-- Fires (isInBase) whenever the local player steps into or out of their own
+-- base's bounding box. Created at load, not in Start, so subscribers can
+-- connect whatever order the bootstrap's Starts run in.
+local inBaseChanged = Instance.new("BindableEvent")
+inBaseChanged.Name = "InBaseChanged"
+PlotController.InBaseChanged = inBaseChanged.Event
+
+local isInBase = false
 
 local playerPlot: Instance? = nil
 local plotBase: Model? = nil
@@ -120,18 +154,28 @@ local function SetupPlot(plotFolder: Instance)
 	plotIcon = icon
 end
 
+local function SetInBase(inBase: boolean)
+	if inBase == isInBase then
+		return
+	end
+	isInBase = inBase
+	inBaseChanged:Fire(inBase)
+end
+
+-- Whether the local player is standing in their own base right now.
+function PlotController.IsInBase(): boolean
+	return isInBase
+end
+
 local function Update()
 	if not plotBase then
+		SetInBase(false)
 		return
 	end
 
 	local character = localPlayer.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	if not rootPart then
-		return
-	end
-
-	if os.clock() - lastIconAction < PlotConfig.ICON_ACTION_DEBOUNCE then
 		return
 	end
 
@@ -144,23 +188,33 @@ local function Update()
 	end
 
 	local relative = baseBoundsCFrame:PointToObjectSpace(rootPart.Position)
+
+	-- Unpadded, unlike the icon below: walking up to the fence isn't being in
+	-- the base. Height is checked too, so climbing above it doesn't count.
+	SetInBase(
+		math.abs(relative.X) <= baseBoundsSize.X / 2
+			and math.abs(relative.Z) <= baseBoundsSize.Z / 2
+			and math.abs(relative.Y) <= baseBoundsSize.Y / 2 + PlotConfig.IN_BASE_HEIGHT_PADDING
+	)
+
+	if os.clock() - lastIconAction < PlotConfig.ICON_ACTION_DEBOUNCE then
+		return
+	end
+
 	local padding = PlotConfig.ICON_EDGE_PADDING
 	local isNearBase = math.abs(relative.X) <= baseBoundsSize.X / 2 + padding
 		and math.abs(relative.Z) <= baseBoundsSize.Z / 2 + padding
+	local inHub = ZoneController.GetZone() == PlotConfig.ICON_ZONE
 
-	if not isNearBase then
-		if isIconShown then
-			return
-		end
-		lastIconAction = os.clock()
-		isIconShown = true
+	local shouldShow = not isNearBase and inHub and not isTraining
+	if shouldShow == isIconShown then
+		return
+	end
+	lastIconAction = os.clock()
+	isIconShown = shouldShow
+	if shouldShow then
 		ShowIcon()
 	else
-		if not isIconShown then
-			return
-		end
-		lastIconAction = os.clock()
-		isIconShown = false
 		HideIcon()
 	end
 end
@@ -184,6 +238,10 @@ function PlotController.Start()
 		ListenToPlot(plotFolder)
 	end
 	plotsFolder.ChildAdded:Connect(ListenToPlot)
+
+	PlayerDataClient.Observe(TrainingStationConfig.ON_STATION_VALUE, function(onStation: boolean)
+		isTraining = onStation
+	end)
 
 	RunService.Heartbeat:Connect(Update)
 end

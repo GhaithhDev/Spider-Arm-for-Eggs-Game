@@ -7,9 +7,9 @@
 	SandLands egg stays heavy the whole way home rather than getting lighter as
 	the thief crosses back into GreenFields.
 
-	The number is a multiplier on the WalkSpeed TreadmillService already derives
-	from the player's Speed stat (WalkSpeedConfig.ComputeWalkSpeed), not a flat
-	subtraction: 1 = normal, 0.5 = half speed. Grinding Speed therefore still
+	The number is a multiplier on the WalkSpeed TrainingStationService already derives
+	from the player's Strength stat (WalkSpeedConfig.ComputeWalkSpeed), not a flat
+	subtraction: 1 = normal, 0.5 = half speed. Grinding Strength therefore still
 	pays off while carrying - a late-area egg just costs the same fraction of
 	whatever they've built up.
 ]]

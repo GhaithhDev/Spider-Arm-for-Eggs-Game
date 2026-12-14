@@ -43,7 +43,7 @@ local HOVER_TIME = 0.15
 
 -- Workspace.Functional.OpenFrames.<Name> parts trigger Main.<Name> open on
 -- approach - default radius, overridable per-part via an optional "Radius"
--- attribute (same attribute-driven convention as ObstaclePaths/TreadmillService).
+-- attribute (same attribute-driven convention as ObstaclePaths/TrainingStationService).
 local PROXIMITY_CHECK_INTERVAL = 0.1
 
 -- The whole HUD ScreenGui goes away while a panel is open, so a panel is never

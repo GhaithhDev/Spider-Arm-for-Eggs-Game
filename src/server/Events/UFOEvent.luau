@@ -5,8 +5,8 @@
 	UpdateEvent / StopEvent). While active, MaxConcurrentUFOs ships drift
 	around Workspace.Functional.EventAreas.UFO's footprint; a character
 	touching a ship's beam is claimed, lifted (client-side, see
-	UFOEventController), rewarded with RewardSeconds of their base Speed/s
-	(UFOEventConfig.GetSpeedReward) and lowered back down, after which that
+	UFOEventController), rewarded with RewardSeconds of their base Strength/s
+	(UFOEventConfig.GetStrengthReward) and lowered back down, after which that
 	ship despawns and a replacement appears.
 
 	Every UFO is parented to the event folder EventsService hands over, so the
@@ -25,15 +25,16 @@ local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
 local UFOEventConfig = require(ReplicatedStorage.Shared.Configs.Events.UFOEventConfig)
 
 --//Modules
+local ClaimShowcase = require(ReplicatedStorage.Shared.Modules.ClaimShowcase)
 local Notify = require(ReplicatedStorage.Shared.Modules.Notify)
 
 --//Packages
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 
--- Injected in Start() from Services, the way TreadmillService takes its own.
+-- Injected in Start() from Services, the way TrainingStationService takes its own.
 local DataManager
-local TreadmillService
+local TrainingStationService
 
 local Assets = ReplicatedStorage.Shared.Assets
 local UFO_TEMPLATE = Assets.EventModels.UFO
@@ -175,9 +176,9 @@ local function GrantReward(player: Player, reward: number)
 	if not player.Parent then
 		return
 	end
-	DataManager.Add(player, "Speed", reward)
-	TreadmillService.ApplySpeed(player)
-	Notify.Send(player, "success", `Abducted! +{NumberFormat.Format(reward)} Speed`)
+	DataManager.Add(player, "Strength", reward)
+	ClaimShowcase.Strength(player, reward)
+	Notify.Send(player, "success", `Abducted! +{NumberFormat.Format(reward)} Strength`)
 end
 
 local function OnBeamTouched(ufo: Model, hit: BasePart, claimedRef: ClaimedRef)
@@ -211,12 +212,12 @@ local function OnBeamTouched(ufo: Model, hit: BasePart, claimedRef: ClaimedRef)
 	claimedRef.claimed = true
 	abductingPlayers[player] = true
 
-	local reward = UFOEventConfig.GetSpeedReward(TreadmillService.GetBaseSpeedPerSecond(player))
+	local reward = UFOEventConfig.GetStrengthReward(TrainingStationService.GetBaseStrengthPerSecond(player))
 
 	Net:RemoteEvent(RemoteConfig.Events.AbductionStarted.Name):FireClient(player, suckedWorldPosition)
 
 	-- Reward lands the moment the character reaches the top of the beam, so
-	-- the Speed popup and VFX play while they're held inside the ship.
+	-- the Strength popup and VFX play while they're held inside the ship.
 	task.delay(UFOEventConfig.CharacterMovingUpDuration, function()
 		if not player.Parent then
 			return
@@ -313,7 +314,7 @@ end
 
 function UFOEvent.Start(Services)
 	DataManager = Services.Manager
-	TreadmillService = Services.TreadmillService
+	TrainingStationService = Services.TrainingStationService
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastAbductionTime[player] = nil

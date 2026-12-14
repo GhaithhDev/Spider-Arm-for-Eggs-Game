@@ -5,7 +5,7 @@
 	to prompt the FreezeGuards dev product (FreezeGuardsService). Nothing on
 	the icon changes after a purchase - the freeze itself is world-visible
 	and the countdown is the "Guards Frozen" row in ActiveBoosts - so unlike
-	SpeedPassController there's no refresh to do on PromptProductPurchaseFinished.
+	StrengthPassController there's no refresh to do on PromptProductPurchaseFinished.
 
 	While the player has free uses banked (FreeFreezeGuards, from free gifts)
 	the Robux price is swapped for the FREE label and a click spends one.

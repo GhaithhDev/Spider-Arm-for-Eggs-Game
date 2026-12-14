@@ -2,7 +2,7 @@
 	UIRef
 
 	One way to reach into PlayerGui, replacing the
-	`playerGui:WaitForChild("HUD"):WaitForChild("SpeedBackground"):WaitForChild("SpeedAmount")`
+	`playerGui:WaitForChild("HUD"):WaitForChild("StrengthBackground"):WaitForChild("StrengthAmount")`
 	chains that ~40 controllers spelled out at boot.
 
 	Main and HUD are hand-built in Studio and are not in the Rojo project, so they
@@ -35,7 +35,7 @@ function UIRef.PlayerGui(): Instance
 end
 
 -- Resolves a path under PlayerGui, yielding until every segment exists:
--- UIRef.Await({ "HUD", "SpeedBackground", "SpeedAmount" }).
+-- UIRef.Await({ "HUD", "StrengthBackground", "StrengthAmount" }).
 function UIRef.Await(path: { string }): Instance
 	return InstanceUtils.AwaitPath(UIRef.PlayerGui(), path, "UIRef")
 end

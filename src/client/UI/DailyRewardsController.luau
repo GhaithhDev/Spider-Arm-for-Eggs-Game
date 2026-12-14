@@ -4,9 +4,8 @@
 	Drives Main.Frames.DailyRewards: fills each day card from
 	DailyRewardsConfig, colours its button from the server's streak state
 	(CLAIMED / CLAIM / LOCKED), runs the header countdown, and sends claims.
-	Opened from a TopBarPlus icon registered with PopupController the same
-	way RegisterSettingsFrame does; the icon carries a notice while a reward
-	is claimable.
+	Opened from the HUD's Daily icon (HUD.DailyRewards.Button), registered
+	with PopupController; its Notice badge shows while a reward is claimable.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,13 +16,11 @@ local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
 
 --//Packages
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
-local TopBarPlusIcon: any = require(ReplicatedStorage.Shared.Packages.topbarplus)
 local PlayerProgress = require(ReplicatedStorage.Shared.Modules.PlayerProgress)
 local PlayerDataClient = require(script.Parent.Parent.Data.PlayerDataClient)
 local UIRef = require(script.Parent.UIRef)
 
 
-local ICON_IMAGE = "rbxassetid://108470961834199"
 local CLAIMED_COLOR = Color3.fromRGB(30, 130, 40)
 local CLAIM_COLOR = Color3.fromRGB(46, 190, 60)
 local LOCKED_COLOR = Color3.fromRGB(220, 40, 40)
@@ -37,24 +34,18 @@ local DailyRewardsController = {}
 
 local frame: Frame
 local timerLabel: TextLabel
-local icon: any = nil
+local notice: GuiObject? = nil
 local playerData: Instance
 local cards: { [number]: Frame } = {}
 
 -- The concrete egg / pet the server has already decided each area day will
--- pay, by day. Cash / Speed days never appear here: they stay scaled and are
+-- pay, by day. Cash / Strength days never appear here: they stay scaled and are
 -- re-resolved from PlayerProgress on every refill.
 local rolledRewards: { [number]: DailyRewardsConfig.DailyReward } = {}
 -- Cards paint only once those rolls have landed, so one can never flash a
 -- placeholder before showing what it will actually pay.
 local rollsReady = false
 local fillCards: () -> ()
-
--- TopBarPlus clears a notice on icon.deselected by default; handing it a
--- signal that never fires leaves the notice under this controller's control
--- so it tracks CanClaim rather than whether the icon was clicked.
-local noticeClearSignal = Instance.new("BindableEvent").Event
-local noticeShown = false
 
 local lastStatus
 local lastStatusAt = 0
@@ -115,14 +106,8 @@ local function applyStatus()
 		end
 	end
 
-	local canClaim = lastStatus ~= nil and lastStatus.CanClaim
-	if icon and canClaim ~= noticeShown then
-		noticeShown = canClaim
-		if canClaim then
-			icon:notify(noticeClearSignal)
-		else
-			icon:clearNotices()
-		end
+	if notice then
+		notice.Visible = lastStatus ~= nil and lastStatus.CanClaim
 	end
 	updateTimer()
 end
@@ -170,7 +155,7 @@ local function onClaimPressed(day: number, confettiController)
 	refreshStatus()
 end
 
--- Cash / Speed days show what they'd pay right now, so cards are refilled
+-- Cash / Strength days show what they'd pay right now, so cards are refilled
 -- whenever the published PlayerProgress changes. The area days are fixed for
 -- the session by then - the server's roll wins over the config entry.
 local function fillCard(card: Frame, day: number, progress: PlayerProgress.Progress)
@@ -286,9 +271,7 @@ local function autoOpenIfReady(popupController)
 		if not lastStatus.CanClaim then
 			return
 		end
-		-- Selecting the icon fires icon.toggled, which is what opens the frame,
-		-- so the icon's highlight stays in step with the frame.
-		icon:select()
+		popupController.Open(frame)
 	end)
 end
 
@@ -316,17 +299,10 @@ function DailyRewardsController.Start(Controllers)
 	timerLabel = headerContent:WaitForChild("Timer")
 	local closeButton = headerContent:WaitForChild("X")
 
-	icon = TopBarPlusIcon.new()
-		:setName("DailyRewards")
-		:setCaption("Daily Rewards")
-		:autoDeselect(false)
-		:setOrder(1)
-		:setImage(ICON_IMAGE, "Selected")
-		:setImage(ICON_IMAGE, "Deselected")
-		:setImageScale(1)
-		:setRight()
-
-	Controllers.PopupController.Register(frame, closeButton, nil, true, icon.toggled)
+	local hudIcon = UIRef.Await({ "HUD", "DailyRewards" })
+	notice = hudIcon:FindFirstChild("Notice") :: GuiObject?
+	Controllers.PopupController.Register(frame, closeButton, hudIcon:WaitForChild("Button") :: GuiButton, true)
+	applyStatus()
 
 	local confettiController = Controllers and Controllers.ConfettiController
 

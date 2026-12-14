@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyRewardsConfig = require(ReplicatedStorage.Shared.Configs.DailyRewardsConfig)
 local EggsConfig = require(ReplicatedStorage.Shared.Configs.EggsConfig)
 local AnimalsConfig = require(ReplicatedStorage.Shared.Configs.AnimalsConfig)
+local RewardImages = require(ReplicatedStorage.Shared.Configs.RewardImages)
 
 export type PoolEntry = { Weight: number, Reward: DailyRewardsConfig.DailyReward }
 export type Tier = { IntervalMinutes: number, Pool: { PoolEntry } }
@@ -30,8 +31,8 @@ export type SlotDisplay = {
 	Color: Color3,
 }
 
-local CASH_BOOST_IMAGE = "rbxassetid://134920387119752"
-local SPEED_BOOST_IMAGE = "rbxassetid://118423533388439"
+local CASH_BOOST_IMAGE = RewardImages.MONEY_BOOST
+local SPEED_BOOST_IMAGE = RewardImages.SPEED_BOOST
 local FREEZE_GUARDS_IMAGE = "rbxassetid://74849469872550"
 
 local FreeGiftsConfig = {}
@@ -45,7 +46,7 @@ FreeGiftsConfig.Tiers = {
 		IntervalMinutes = 5,
 		Pool = {
 			{ Weight = 32, Reward = { Type = "MoneyBoost", Multiplier = 2, DurationMinutes = 5, Image = CASH_BOOST_IMAGE } },
-			{ Weight = 32, Reward = { Type = "SpeedBoost", Multiplier = 2, DurationMinutes = 5, Image = SPEED_BOOST_IMAGE } },
+			{ Weight = 32, Reward = { Type = "StrengthBoost", Multiplier = 2, DurationMinutes = 5, Image = SPEED_BOOST_IMAGE } },
 			{ Weight = 30, Reward = { Type = "AreaEgg" } },
 			{ Weight = 5.5, Reward = { Type = "AreaPet" } },
 			{ Weight = 0.5, Reward = { Type = "FreezeGuards", Amount = 1, Image = FREEZE_GUARDS_IMAGE } },
@@ -55,9 +56,9 @@ FreeGiftsConfig.Tiers = {
 		IntervalMinutes = 15,
 		Pool = {
 			{ Weight = 22, Reward = { Type = "MoneyBoost", Multiplier = 2, DurationMinutes = 10, Image = CASH_BOOST_IMAGE } },
-			{ Weight = 22, Reward = { Type = "SpeedBoost", Multiplier = 2, DurationMinutes = 10, Image = SPEED_BOOST_IMAGE } },
+			{ Weight = 22, Reward = { Type = "StrengthBoost", Multiplier = 2, DurationMinutes = 10, Image = SPEED_BOOST_IMAGE } },
 			{ Weight = 10, Reward = { Type = "MoneyBoost", Multiplier = 3, DurationMinutes = 5, Image = CASH_BOOST_IMAGE } },
-			{ Weight = 10, Reward = { Type = "SpeedBoost", Multiplier = 3, DurationMinutes = 5, Image = SPEED_BOOST_IMAGE } },
+			{ Weight = 10, Reward = { Type = "StrengthBoost", Multiplier = 3, DurationMinutes = 5, Image = SPEED_BOOST_IMAGE } },
 			{ Weight = 28, Reward = { Type = "AreaEgg", RareOdds = 3 } },
 			{ Weight = 6, Reward = { Type = "AreaPet", RareOdds = 3 } },
 			{ Weight = 2, Reward = { Type = "FreezeGuards", Amount = 1, Image = FREEZE_GUARDS_IMAGE } },
@@ -67,9 +68,9 @@ FreeGiftsConfig.Tiers = {
 		IntervalMinutes = 60,
 		Pool = {
 			{ Weight = 15, Reward = { Type = "MoneyBoost", Multiplier = 2, DurationMinutes = 30, Image = CASH_BOOST_IMAGE } },
-			{ Weight = 15, Reward = { Type = "SpeedBoost", Multiplier = 2, DurationMinutes = 30, Image = SPEED_BOOST_IMAGE } },
+			{ Weight = 15, Reward = { Type = "StrengthBoost", Multiplier = 2, DurationMinutes = 30, Image = SPEED_BOOST_IMAGE } },
 			{ Weight = 13, Reward = { Type = "MoneyBoost", Multiplier = 3, DurationMinutes = 10, Image = CASH_BOOST_IMAGE } },
-			{ Weight = 13, Reward = { Type = "SpeedBoost", Multiplier = 3, DurationMinutes = 10, Image = SPEED_BOOST_IMAGE } },
+			{ Weight = 13, Reward = { Type = "StrengthBoost", Multiplier = 3, DurationMinutes = 10, Image = SPEED_BOOST_IMAGE } },
 			{ Weight = 24, Reward = { Type = "AreaEgg", RareOdds = 5 } },
 			{ Weight = 15, Reward = { Type = "AreaPet", RareOdds = 5 } },
 			{ Weight = 5, Reward = { Type = "FreezeGuards", Amount = 1, Image = FREEZE_GUARDS_IMAGE } },
@@ -118,7 +119,7 @@ end
 -- Egg / Pet for area entries; an unrolled one still gets a generic slot.
 function FreeGiftsConfig.GetSlotDisplay(reward: DailyRewardsConfig.DailyReward): SlotDisplay
 	local image = DailyRewardsConfig.GetDisplay(reward)
-	if reward.Type == "MoneyBoost" or reward.Type == "SpeedBoost" then
+	if reward.Type == "MoneyBoost" or reward.Type == "StrengthBoost" then
 		local isCash = reward.Type == "MoneyBoost"
 		local multiplier = `x{reward.Multiplier or 2}`
 		local minutes = reward.DurationMinutes or 0

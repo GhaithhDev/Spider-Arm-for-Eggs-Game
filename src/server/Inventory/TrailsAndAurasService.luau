@@ -9,8 +9,8 @@
 	equips it on the spot, through the same pass-granted hook that refreshes
 	the "!"; the Equip button then toggles it off/on as before.
 
-	Each equipped item also multiplies Speed gained on the treadmill; see
-	GetSpeedMultiplier, consumed by TreadmillService.TickSpeedGain.
+	Each equipped item also multiplies Strength gained on the training station; see
+	GetStrengthMultiplier, consumed by TrainingStationService.GetBaseStrengthPerSecond.
 
 	Also registers the cheapest unowned trail and aura with
 	AffordabilityService (keys "Trail"/"Aura"), which fires the "You can now
@@ -85,6 +85,17 @@ local function getCheapestUnowned(player: Player, config, gamePassCategory: stri
 		end
 	end
 	return bestId, bestCost
+end
+
+-- Every unowned item and its Cash cost, for the affordability cue.
+local function getUnowned(player: Player, config, gamePassCategory: string): { AffordabilityService.Candidate }
+	local candidates = {}
+	for id, item in config.Items do
+		if not MonetizationService.OwnsPass(player, gamePassCategory, id) then
+			table.insert(candidates, { Id = id, Cost = item.CashCost })
+		end
+	end
+	return candidates
 end
 
 -- Same lookup by the remote "Trail"/"Aura" category name, for the tutorial's
@@ -232,11 +243,11 @@ local function applyEquippedVisuals(player: Player)
 	end
 end
 
--- Combined Speed-gain multiplier from the equipped trail and aura. The two
--- stack multiplicatively, matching how TreadmillService.TickSpeedGain already
--- composes the speed pass and server boost. Both config helpers return 1 for
+-- Combined Strength-gain multiplier from the equipped trail and aura. The two
+-- stack multiplicatively, matching how TrainingStationService's hit tick already
+-- composes the strength pass and server boost. Both config helpers return 1 for
 -- "" (nothing equipped) or an unknown id, so this is 1 by default.
-function TrailsAndAurasService.GetSpeedMultiplier(player: Player): number
+function TrailsAndAurasService.GetStrengthMultiplier(player: Player): number
 	local equippedTrail = DataManager.Get(player, "EquippedTrail") or ""
 	local equippedAura = DataManager.Get(player, "EquippedAura") or ""
 	return TrailsConfig.GetMultiplierForEquipped(equippedTrail) * AurasConfig.GetMultiplierForEquipped(equippedAura)
@@ -307,11 +318,11 @@ function TrailsAndAurasService.Start(Services)
 	-- reports the item as equipped and the shop's refresh shows it that way.
 	-- entry.Key doubles as the remote category name getEquippedKey takes.
 	for _, entry in {
-		{ Key = "Trail", Message = "You can now buy a new trail!", Config = TrailsConfig, GamePassCategory = "Trails", TutorialSection = "BuyTrail" },
-		{ Key = "Aura", Message = "You can now buy a new aura!", Config = AurasConfig, GamePassCategory = "Auras" },
+		{ Key = "Trail", Config = TrailsConfig, GamePassCategory = "Trails", TutorialSection = "BuyTrail" },
+		{ Key = "Aura", Config = AurasConfig, GamePassCategory = "Auras" },
 	} do
-		AffordabilityService.Register(entry.Key, entry.Message, function(player)
-			return getCheapestUnowned(player, entry.Config, entry.GamePassCategory)
+		AffordabilityService.Register(entry.Key, function(player)
+			return getUnowned(player, entry.Config, entry.GamePassCategory)
 		end)
 		for id in entry.Config.Items do
 			MonetizationService.RegisterPassGrantedHandler(entry.GamePassCategory, id, function(player)

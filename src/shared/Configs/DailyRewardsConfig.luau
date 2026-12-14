@@ -14,10 +14,10 @@ local AnimalsConfig = require(ReplicatedStorage.Shared.Configs.AnimalsConfig)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local PlayerProgress = require(ReplicatedStorage.Shared.Modules.PlayerProgress)
 
--- Cash / Speed / Egg / Pet are fixed. The rest scale with the player
+-- Cash / Strength / Egg / Pet are fixed. The rest scale with the player
 -- (PlayerProgress), so a reward is worth the same effort at every stage and a
 -- fresh server's playtime tiers can't be farmed into a skip:
---   CashMinutes / SpeedMinutes - Minutes of their income / treadmill Speed,
+--   CashMinutes / StrengthMinutes - Minutes of their income / training station Strength,
 --     never less than Amount (a brand-new player earns nothing yet)
 --   AreaEgg / AreaPet - rolled from their best area; RareOdds multiplies the
 --     weight of its two rarest eggs (EggsConfig.GetRandomEgg)
@@ -25,19 +25,19 @@ local PlayerProgress = require(ReplicatedStorage.Shared.Modules.PlayerProgress)
 --
 -- The two area kinds are rolled once, up front, by RewardsService.RollReward
 -- and handed to the client as plain Egg / Pet rewards, so a card shows the
--- exact creature the claim will pay. The Cash and Speed kinds stay scaled and
+-- exact creature the claim will pay. The Cash and Strength kinds stay scaled and
 -- are resolved client-side every time PlayerProgress moves.
--- MoneyBoost and SpeedBoost pay no stat at all, they start a timed multiplier
--- on passive pet income (MoneyBoostService) or treadmill Speed
--- (SpeedBoostService). FreezeGuards banks free uses of the FreezeGuards dev
+-- MoneyBoost and StrengthBoost pay no stat at all, they start a timed multiplier
+-- on passive pet income (MoneyBoostService) or training station Strength
+-- (StrengthBoostService). FreezeGuards banks free uses of the FreezeGuards dev
 -- product (FreezeGuardsService). Resolve leaves all three alone since none of
 -- them is worth an amount that scales with progress.
 export type DailyReward = {
-	Type: "Cash" | "Speed" | "Egg" | "Pet" | "CashMinutes" | "SpeedMinutes" | "AreaEgg" | "AreaPet" | "MoneyBoost" | "SpeedBoost" | "FreezeGuards",
-	Amount: number?, -- Cash / Speed / FreezeGuards; the minimum for CashMinutes / SpeedMinutes
-	Minutes: number?, -- CashMinutes / SpeedMinutes
-	DurationMinutes: number?, -- MoneyBoost / SpeedBoost; how long the multiplier runs
-	Multiplier: number?, -- MoneyBoost / SpeedBoost; nil = x2
+	Type: "Cash" | "Strength" | "Egg" | "Pet" | "CashMinutes" | "StrengthMinutes" | "AreaEgg" | "AreaPet" | "MoneyBoost" | "StrengthBoost" | "FreezeGuards",
+	Amount: number?, -- Cash / Strength / FreezeGuards; the minimum for CashMinutes / StrengthMinutes
+	Minutes: number?, -- CashMinutes / StrengthMinutes
+	DurationMinutes: number?, -- MoneyBoost / StrengthBoost; how long the multiplier runs
+	Multiplier: number?, -- MoneyBoost / StrengthBoost; nil = x2
 	RareOdds: number?, -- AreaEgg / AreaPet; nil = normal odds
 	Area: string?, -- AreaEgg / AreaPet, filled in by Resolve
 	Name: string?, -- Egg: key of EggsConfig.Eggs, Pet: key of AnimalsConfig.Pets
@@ -57,26 +57,26 @@ DailyRewardsConfig.AutoOpenDelaySeconds = 3
 
 DailyRewardsConfig.Rewards = {
 	[1] = { Type = "CashMinutes", Minutes = 5, Amount = 3_000, Image = "rbxassetid://108701568917800" },
-	[2] = { Type = "SpeedMinutes", Minutes = 10, Amount = 2_000, Image = "rbxassetid://72395019481669" },
+	[2] = { Type = "StrengthMinutes", Minutes = 10, Amount = 2_000, Image = "rbxassetid://72395019481669" },
 	[3] = { Type = "AreaEgg", RareOdds = 2 },
 	[4] = { Type = "CashMinutes", Minutes = 10, Amount = 10_000, Image = "rbxassetid://79110240248425" },
-	[5] = { Type = "SpeedMinutes", Minutes = 20, Amount = 5_000, Image = "rbxassetid://138769738525923" },
+	[5] = { Type = "StrengthMinutes", Minutes = 20, Amount = 5_000, Image = "rbxassetid://138769738525923" },
 	[6] = { Type = "AreaEgg", RareOdds = 3 },
 	[7] = { Type = "AreaPet", RareOdds = 10 },
 } :: { DailyReward }
 
 DailyRewardsConfig.DayCount = #DailyRewardsConfig.Rewards
 
--- What a reward pays this player right now: CashMinutes / SpeedMinutes become
--- a plain Cash / Speed Amount and AreaEgg / AreaPet learn their Area. Fixed
+-- What a reward pays this player right now: CashMinutes / StrengthMinutes become
+-- a plain Cash / Strength Amount and AreaEgg / AreaPet learn their Area. Fixed
 -- rewards come back unchanged. Both the card labels and the claim go through
 -- this, so they can't disagree beyond a second-old income figure.
 function DailyRewardsConfig.Resolve(reward: DailyReward, progress: PlayerProgress.Progress): DailyReward
-	if reward.Type == "CashMinutes" or reward.Type == "SpeedMinutes" then
+	if reward.Type == "CashMinutes" or reward.Type == "StrengthMinutes" then
 		local isCash = reward.Type == "CashMinutes"
-		local perSecond = if isCash then progress.IncomePerSecond else progress.SpeedPerSecond
+		local perSecond = if isCash then progress.IncomePerSecond else progress.StrengthPerSecond
 		return {
-			Type = if isCash then "Cash" else "Speed",
+			Type = if isCash then "Cash" else "Strength",
 			Amount = math.max(reward.Amount or 0, math.floor(perSecond * 60 * (reward.Minutes or 0))),
 			Image = reward.Image,
 		}
@@ -94,16 +94,16 @@ end
 function DailyRewardsConfig.GetDisplay(reward: DailyReward): (string, string)
 	if reward.Type == "Cash" then
 		return reward.Image or "", `+{NumberFormat.Format(reward.Amount or 0)} Cash`
-	elseif reward.Type == "Speed" then
-		return reward.Image or "", `+{NumberFormat.Format(reward.Amount or 0)} Speed`
+	elseif reward.Type == "Strength" then
+		return reward.Image or "", `+{NumberFormat.Format(reward.Amount or 0)} Strength`
 	elseif reward.Type == "CashMinutes" then
 		return reward.Image or "", `{reward.Minutes} min of Cash`
-	elseif reward.Type == "SpeedMinutes" then
-		return reward.Image or "", `{reward.Minutes} min of Speed`
+	elseif reward.Type == "StrengthMinutes" then
+		return reward.Image or "", `{reward.Minutes} min of Strength`
 	elseif reward.Type == "MoneyBoost" then
 		return reward.Image or "", `x{reward.Multiplier or 2} Money for {reward.DurationMinutes or 0} min`
-	elseif reward.Type == "SpeedBoost" then
-		return reward.Image or "", `x{reward.Multiplier or 2} Speed for {reward.DurationMinutes or 0} min`
+	elseif reward.Type == "StrengthBoost" then
+		return reward.Image or "", `x{reward.Multiplier or 2} Strength for {reward.DurationMinutes or 0} min`
 	elseif reward.Type == "FreezeGuards" then
 		local amount = reward.Amount or 1
 		return reward.Image or "", if amount == 1 then "Free Freeze Guards" else `{amount} Free Freeze Guards`

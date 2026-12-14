@@ -2,11 +2,13 @@
 	CarryEggsService
 
 	Everything that puts an egg in a rig's hands and takes it back out again.
-	A rig carries up to EggCarryConfig.Capacity eggs at once, laid out by SlotCFrame in a grid in front of
+	A player carries up to the eggs-at-once their Strength has unlocked (the
+	CarryCapacity player attribute, StrengthMilestonesService), an NPC rig up
+	to EggCarryConfig.Capacity, laid out by SlotCFrame in a grid in front of
 	the carrier and re-packed whenever one is added or removed.
 
 	The carried list lives on AreaEggsService.CarriedEggs, not here, to break a
-	require cycle with TreadmillService - see the note over that table.
+	require cycle with WalkSpeedService - see the note over that table.
 
 	Two invariants worth keeping in mind when editing:
 	  * a rig carrying nothing is absent from CarriedEggs, never an empty list -
@@ -27,6 +29,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 --//Configs
 local EggCarryConfig = require(ReplicatedStorage.Shared.Configs.EggCarryConfig)
+local StrengthMilestonesConfig = require(ReplicatedStorage.Shared.Configs.StrengthMilestonesConfig)
 local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
 local EggsConfig = require(ReplicatedStorage.Shared.Configs.EggsConfig)
 local ModelUtils = require(ReplicatedStorage.Shared.Packages.ModelUtils)
@@ -44,7 +47,7 @@ local AnimationService = require(ServerScriptService.Server.Animation.AnimationS
 --//Eggs Services
 local AreaEggsService = require(ServerScriptService.Server.Eggs.AreaEggsService)
 local SpawnsEggsService = require(ServerScriptService.Server.Eggs.SpawnsEggsService)
-local TreadmillService = require(ServerScriptService.Server.Plot.TreadmillService)
+local WalkSpeedService = require(ServerScriptService.Server.Strength.WalkSpeedService)
 local TutorialService = require(ServerScriptService.Server.Tutorial.TutorialService)
 
 local SpawnedEggsFolder = workspace.Functional.Spawns.Eggs
@@ -57,14 +60,14 @@ local carryLifecycleTroves: { [Model]: any } = {}
 local CarryEggsService = {}
 
 -- An egg in hand scales its carrier's WalkSpeed by the area it came from
--- (CarrySpeedConfig), and TreadmillService owns that number - so every place
+-- (CarrySpeedConfig), and WalkSpeedService owns that number - so every place
 -- below that starts or ends a carry has to ask it to recompute, after
 -- AreaEggsService.CarriedEggs has been updated (that's what it reads). NPC
--- rigs carry eggs too but have no player and no Speed stat, so they're skipped.
+-- rigs carry eggs too but have no player and no Strength stat, so they're skipped.
 local function RefreshCarrySpeed(rig: Model)
 	local player = Players:GetPlayerFromCharacter(rig)
 	if player then
-		TreadmillService.ApplySpeed(player)
+		WalkSpeedService.Apply(player)
 	end
 end
 
@@ -75,9 +78,12 @@ local function clearCarryTrove(rig: Model)
 	end
 end
 
--- How many eggs this rig may hold - the same for players and NPC guards.
-local function CarryCapacity(_rig: Model): number
-	return EggCarryConfig.Capacity
+-- How many eggs this rig may hold: a player what their Strength unlocked,
+-- an NPC guard the base capacity.
+local function CarryCapacity(rig: Model): number
+	local player = Players:GetPlayerFromCharacter(rig)
+	local unlocked = player and player:GetAttribute(StrengthMilestonesConfig.CARRY_ATTRIBUTE)
+	return if typeof(unlocked) == "number" then unlocked else EggCarryConfig.Capacity
 end
 
 -- Where the egg in slot `index` (1-based) of a load of `total` sits, relative to

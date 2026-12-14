@@ -98,7 +98,7 @@ function KnockbackService.RagdollAndKnockback(
 end
 
 -- Rewrites the WalkSpeed a running stun will restore. For whoever owns a rig's
--- WalkSpeed (TreadmillService, for players): while a stun is up, the Humanoid's
+-- WalkSpeed (WalkSpeedService, for players): while a stun is up, the Humanoid's
 -- own WalkSpeed is 0 and about to be overwritten by the snapshot, so a new
 -- value has to land here instead of on the Humanoid or the restore throws it
 -- away. No-op on a rig that isn't stunned.

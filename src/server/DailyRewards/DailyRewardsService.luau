@@ -30,7 +30,7 @@ local DailyRewardsService = {}
 -- The concrete egg / pet each AreaEgg / AreaPet day will pay, decided up front
 -- so the card can show exactly what is coming. Session-only: a new join
 -- re-rolls every day still unclaimed in the cycle. Only the area kinds appear
--- here - Cash and Speed days stay scaled and are resolved client-side against
+-- here - Cash and Strength days stay scaled and are resolved client-side against
 -- PlayerProgress.
 local rolled: { [Player]: { [number]: DailyRewardsConfig.DailyReward } } = {}
 

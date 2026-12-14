@@ -1,19 +1,22 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
-local SpeedBoostConfig = require(ReplicatedStorage.Shared.Configs.SpeedBoostConfig)
+local StrengthBoostConfig = require(ReplicatedStorage.Shared.Configs.StrengthBoostConfig)
 local BoostPassesConfig = require(ReplicatedStorage.Shared.Configs.BoostPassesConfig)
 local PacksConfig = require(ReplicatedStorage.Shared.Configs.PacksConfig)
 local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
+local ShopGiftConfig = require(ReplicatedStorage.Shared.Configs.ShopGiftConfig)
 local PlayerProgress = require(ReplicatedStorage.Shared.Modules.PlayerProgress)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local UIRef = require(script.Parent.Parent.UI.UIRef)
 local PlayerDataClient = require(script.Parent.Parent.Data.PlayerDataClient)
+local ShopGiftController = require(script.Parent.ShopGiftController)
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -21,11 +24,12 @@ local ShopController = {}
 
 -- ShopButtons/ListLayout entry -> the ScrollingFrame section it jumps to.
 -- ServerBoost has no button of its own; it's part of the Boosts group and sits
--- directly below x2 SpeedFrame.
+-- directly below x2 StrengthFrame.
 local SECTION_BUTTONS = {
-	{ ButtonName = "BoostsButton", SectionName = "x2 SpeedFrame" },
+	{ ButtonName = "DailyDeal", SectionName = "DailyDealFrame" },
+	{ ButtonName = "BoostsButton", SectionName = "x2 StrengthFrame" },
 	{ ButtonName = "GamePasses", SectionName = "GamepassesFrame" },
-	{ ButtonName = "SpeedButton", SectionName = "PurchaseSpeedFrame" },
+	{ ButtonName = "StrengthButton", SectionName = "PurchaseStrengthFrame" },
 	{ ButtonName = "Money", SectionName = "PurchaseMoneyFrame" },
 }
 
@@ -47,6 +51,30 @@ local function tryShowLivePrice(label: TextLabel?, productId: number)
 	end)
 end
 
+-- A tile's Gift button (ShopGiftConfig.GIFT_BUTTON, Studio) opens the gift
+-- picker for `giftId`. Warns once for a giftable tile without one.
+local function wireGiftButton(tile: Instance, giftId: string?)
+	if not giftId then
+		return
+	end
+	local button = tile:FindFirstChild(ShopGiftConfig.GIFT_BUTTON, true)
+	-- Hidden in a live game until its gift product exists (free in Studio).
+	if button and (MonetizationConfig.DevProducts.Gifts[giftId] or 0) <= 0 and not RunService:IsStudio() then
+		(button :: GuiObject).Visible = false
+		return
+	end
+	if button and not button:IsA("GuiButton") then
+		button = button:FindFirstChildWhichIsA("GuiButton", true)
+	end
+	if not button then
+		warn(`ShopController: {tile:GetFullName()} has no {ShopGiftConfig.GIFT_BUTTON} button`)
+		return
+	end
+	(button :: GuiButton).Activated:Connect(function()
+		ShopGiftController.OpenFor(giftId)
+	end)
+end
+
 -- The raised buttons keep their text inside Main; the older flat ones held it
 -- directly.
 local function buttonLabel(button: GuiButton): TextLabel?
@@ -54,23 +82,23 @@ local function buttonLabel(button: GuiButton): TextLabel?
 	return (main and main:FindFirstChildOfClass("TextLabel")) or button:FindFirstChildOfClass("TextLabel")
 end
 
--- DevProducts.SpeedBoost is a plain array, positionally matched to
--- SpeedBoostConfig (index 1 <-> SpeedBoostConfig[1], etc.) rather than keyed by
--- duration - configIndex is SpeedBoostConfig's own iteration index, passed
+-- DevProducts.StrengthBoost is a plain array, positionally matched to
+-- StrengthBoostConfig (index 1 <-> StrengthBoostConfig[1], etc.) rather than keyed by
+-- duration - configIndex is StrengthBoostConfig's own iteration index, passed
 -- straight through from Start()'s loop.
-local function wireTier(frame: Frame, item: SpeedBoostConfig.BoostEntry, configIndex: number)
+local function wireTier(frame: Frame, item: StrengthBoostConfig.BoostEntry, configIndex: number)
 
 	local buyFrame = frame:FindFirstChild("Buy")
 	local buyButton = buyFrame and buyFrame:FindFirstChildOfClass("TextButton")
 	if not buyButton then return end
 
 	buyButton.Activated:Connect(function()
-		print("Requesting SpeedBoost for duration: " .. item.DurationMinutes)
-		Net:RemoteEvent("RequestSpeedBoost"):FireServer(item.DurationMinutes)
+		print("Requesting StrengthBoost for duration: " .. item.DurationMinutes)
+		Net:RemoteEvent("RequestStrengthBoost"):FireServer(item.DurationMinutes)
 	end)
 
-	local speedBoostProducts = MonetizationConfig.DevProducts.SpeedBoost
-	local productId = speedBoostProducts and speedBoostProducts[configIndex]
+	local strengthBoostProducts = MonetizationConfig.DevProducts.StrengthBoost
+	local productId = strengthBoostProducts and strengthBoostProducts[configIndex]
 	if productId and productId ~= 0 then
 		tryShowLivePrice(buttonLabel(buyButton), productId)
 	end
@@ -121,10 +149,10 @@ local function wireServerBoost(scrollingFrame: Frame)
 	end
 end
 
--- PurchaseMoneyFrame and PurchaseSpeedFrame are structurally identical (down to
+-- PurchaseMoneyFrame and PurchaseStrengthFrame are structurally identical (down to
 -- both reusing the "MoneyPacks" folder name), so one function drives both.
 -- PacksConfig.GetAmount is the source of truth for the amount: packs scale with
--- the player's income / treadmill rate, so the labels are redrawn from the
+-- the player's income / training station rate, so the labels are redrawn from the
 -- published PlayerProgress whenever it changes, and PacksService grants the
 -- same figure - the two can't drift.
 local function wirePackSection(sectionFrame: Frame, entries, productIds, packType: string, prefix: string)
@@ -146,6 +174,7 @@ local function wirePackSection(sectionFrame: Frame, entries, productIds, packTyp
 		end
 
 		amountLabels[index] = packFrame:FindFirstChildOfClass("TextLabel")
+		wireGiftButton(packFrame, ShopGiftConfig.PackId(packType, index))
 
 		local buyFrame = packFrame:FindFirstChild("Buy")
 		local buyButton = buyFrame and buyFrame:FindFirstChildOfClass("TextButton")
@@ -177,6 +206,9 @@ local function wireGamepasses(scrollingFrame: Frame)
 	local tiles = {}
 	for _, boost in BoostPassesConfig do
 		local tileFrame = background:FindFirstChild(boost.FrameName)
+		if tileFrame then
+			wireGiftButton(tileFrame, ShopGiftConfig.PassId("Boosts", boost.PassId))
+		end
 		local buttonFrame = tileFrame and tileFrame:FindFirstChild("Frame")
 		local button = buttonFrame and buttonFrame:FindFirstChildOfClass("TextButton")
 		if not button then
@@ -222,7 +254,7 @@ local function wireGamepasses(scrollingFrame: Frame)
 
 	-- These passes are Developer Products used as one-time unlocks (see
 	-- MonetizationService.processReceipt), so the product-purchase signal is the
-	-- right one here - the same one SpeedPassController listens on.
+	-- right one here - the same one StrengthPassController listens on.
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, _productId, isPurchased)
 		if isPurchased and userId == LocalPlayer.UserId then
 			refresh()
@@ -288,10 +320,10 @@ function ShopController.Start()
 	local shopFrame = UIRef.Await({ "Main", "Frames", "Shop" })
 	local scrollingFrame = shopFrame:WaitForChild("ScrollingFrame")
 
-	local x2SpeedFrame = scrollingFrame:WaitForChild("x2 SpeedFrame")
-	local background = x2SpeedFrame:WaitForChild("Background")
+	local x2StrengthFrame = scrollingFrame:WaitForChild("x2 StrengthFrame")
+	local background = x2StrengthFrame:WaitForChild("Background")
 
-	for index, item in SpeedBoostConfig do
+	for index, item in StrengthBoostConfig do
 		local tierFrame = background:FindFirstChild(`Tier{index}`)
 		wireTier(tierFrame, item, index)
 	end
@@ -306,10 +338,10 @@ function ShopController.Start()
 		"$"
 	)
 	wirePackSection(
-		scrollingFrame:WaitForChild("PurchaseSpeedFrame"),
-		PacksConfig.Speed,
-		MonetizationConfig.DevProducts.SpeedPack,
-		"Speed",
+		scrollingFrame:WaitForChild("PurchaseStrengthFrame"),
+		PacksConfig.Strength,
+		MonetizationConfig.DevProducts.StrengthPack,
+		"Strength",
 		"+"
 	)
 

@@ -1,11 +1,11 @@
 --[[
 	PacksService
 
-	Sells the Shop's one-shot Money and Speed packs (Shop.ScrollingFrame's
-	PurchaseMoneyFrame / PurchaseSpeedFrame). Both sections are structurally
+	Sells the Shop's one-shot Money and Strength packs (Shop.ScrollingFrame's
+	PurchaseMoneyFrame / PurchaseStrengthFrame). Both sections are structurally
 	identical, so one service drives both off PacksConfig, whose lists are
-	positionally matched to MonetizationConfig.DevProducts.MoneyPack/SpeedPack
-	the same way SpeedBoostConfig matches DevProducts.SpeedBoost.
+	positionally matched to MonetizationConfig.DevProducts.MoneyPack/StrengthPack
+	the same way StrengthBoostConfig matches DevProducts.StrengthBoost.
 
 	The client only ever sends a section name and an index - the granted amount
 	is worked out server-side at fulfilment (PacksConfig.GetAmount against the
@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
+local ClaimShowcase = require(ReplicatedStorage.Shared.Modules.ClaimShowcase)
 local Notify = require(ReplicatedStorage.Shared.Modules.Notify)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
 local PacksConfig = require(ReplicatedStorage.Shared.Configs.PacksConfig)
@@ -30,23 +31,30 @@ local PacksService = {}
 -- the same way IndexService takes both of these - avoids a require cycle.
 local CurrencyService
 local RewardsService
-local TreadmillService
 
 local function grantMoneyPack(player: Player, amount: number)
 	CurrencyService.Add(player, amount)
-	Notify.Send(player, "success", `+{NumberFormat.Format(amount)} Cash!`)
 end
 
-local function grantSpeedPack(player: Player, amount: number)
-	DataManager.Add(player, "Speed", amount)
-	TreadmillService.ApplySpeed(player)
-	Notify.Send(player, "success", `+{NumberFormat.Format(amount)} Speed!`)
+local function grantStrengthPack(player: Player, amount: number)
+	DataManager.Add(player, "Strength", amount)
+	ClaimShowcase.Strength(player, amount)
 end
 
 local SECTIONS = {
-	Money = { Entries = PacksConfig.Money, ProductsKey = "MoneyPack", Grant = grantMoneyPack },
-	Speed = { Entries = PacksConfig.Speed, ProductsKey = "SpeedPack", Grant = grantSpeedPack },
+	Money = { Entries = PacksConfig.Money, ProductsKey = "MoneyPack", Grant = grantMoneyPack, Unit = "Cash" },
+	Strength = { Entries = PacksConfig.Strength, ProductsKey = "StrengthPack", Grant = grantStrengthPack, Unit = "Strength" },
 }
+
+-- Pays pack `index` of `packType` ("Money" / "Strength") at this player's own
+-- progress, with no toast, and returns what it paid and its unit ("Cash" /
+-- "Strength"). Shared by purchases and shop gifts (ShopGiftService).
+function PacksService.Grant(player: Player, packType: string, index: number): (number, string)
+	local section = SECTIONS[packType]
+	local amount = PacksConfig.GetAmount(packType, index, RewardsService.GetProgress(player)) or 0
+	section.Grant(player, amount)
+	return amount, section.Unit
+end
 
 local function onRequestPackPurchase(player: Player, packType: string, index: number)
 	local section = SECTIONS[packType]
@@ -74,7 +82,6 @@ end
 function PacksService.Start(Services)
 	CurrencyService = Services.CurrencyService
 	RewardsService = Services.RewardsService
-	TreadmillService = Services.TreadmillService
 
 	for packType, section in SECTIONS do
 		local products = MonetizationConfig.DevProducts[section.ProductsKey]
@@ -85,7 +92,8 @@ function PacksService.Start(Services)
 		for index, productId in products do
 			if section.Entries[index] and productId ~= 0 then
 				MonetizationService.RegisterConsumable(productId, function(player: Player)
-					section.Grant(player, PacksConfig.GetAmount(packType, index, RewardsService.GetProgress(player)))
+					local amount, unit = PacksService.Grant(player, packType, index)
+					Notify.Send(player, "success", `+{NumberFormat.Format(amount)} {unit}!`)
 				end)
 			end
 		end

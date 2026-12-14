@@ -107,9 +107,9 @@ end
 -- EventsController lifecycle
 ------------------------------------------------------------------------
 
--- Whether this client is mid-abduction (lifted, held or being lowered). The Speed
--- reward lands while this is true, which is how SpeedCollect tells it apart from
--- other Speed gains.
+-- Whether this client is mid-abduction (lifted, held or being lowered). The Strength
+-- reward lands while this is true, which is how StrengthCollect tells it apart from
+-- other Strength gains.
 function UFOEventController.IsAbducting(): boolean
 	return currentSession ~= nil
 end

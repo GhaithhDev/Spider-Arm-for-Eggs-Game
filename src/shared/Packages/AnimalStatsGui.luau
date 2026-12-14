@@ -25,6 +25,8 @@ local AnimalStatsGui = {}
 -- unrecognised is obviously the gui's - inside a Tool it is one anonymous part
 -- among the animal's own, and InventoryService's teardown reads by name.
 local ROOT_NAME = "StatsGuiRoot"
+-- Exposed for HappyBubbleGui, which stacks its bubble on this same root.
+AnimalStatsGui.ROOT_NAME = ROOT_NAME
 
 -- Call this BEFORE scaling the model: Model:ScaleTo scales a BillboardGui's
 -- Size and StudsOffset along with the parts, which is how a big animal comes

@@ -13,7 +13,7 @@
 	rather than a boolean so the client can re-pop the mark when the target
 	moves on after a purchase without the attribute ever going nil in between.
 
-	Keys in use: "TreadmillUpgrade", "BaseUpgrade" (TreadmillService /
+	Keys in use: "StationUpgrade", "BaseUpgrade" (TrainingStationService /
 	PlotUpgradeService), "Trail", "Aura" (TrailsAndAurasService).
 ]]
 

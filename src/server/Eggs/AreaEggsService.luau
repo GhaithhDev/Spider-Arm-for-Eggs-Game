@@ -30,8 +30,8 @@ AreaEggsService.EggsInNests = {}
 -- go through the accessors below.
 --
 -- It lives here rather than in CarryEggsService to break a require cycle -
--- TreadmillService reads it to recompute carry speed, and CarryEggsService
--- requires TreadmillService.
+-- WalkSpeedService reads it to recompute carry speed, and CarryEggsService
+-- requires WalkSpeedService.
 AreaEggsService.CarriedEggs = {}
 AreaEggsService.DroppedEggs = {}
 

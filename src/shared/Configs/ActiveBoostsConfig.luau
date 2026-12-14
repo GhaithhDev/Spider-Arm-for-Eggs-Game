@@ -20,11 +20,11 @@ export type BoostEntry = {
 -- Assets.BoostsIcon - no controller changes needed.
 return {
 	{
-		Id = "SpeedBoost",
-		DisplayName = "Speed Boost",
+		Id = "StrengthBoost",
+		DisplayName = "Strength Boost",
 		Scope = "Player",
-		ValueName = "SpeedBoostRemainingSeconds",
-		MultiplierValueName = "SpeedBoostMultiplier",
+		ValueName = "StrengthBoostRemainingSeconds",
+		MultiplierValueName = "StrengthBoostMultiplier",
 	},
 	{
 		Id = "MoneyBoost",
@@ -42,7 +42,7 @@ return {
 	},
 	{
 		Id = "AdminXpBoost",
-		DisplayName = "Admin Speed Boost",
+		DisplayName = "Admin Strength Boost",
 		Scope = "Server",
 		ValueName = "AdminXpRemainingSeconds",
 		MultiplierValueName = "AdminXpMultiplier",

@@ -8,7 +8,7 @@
 	fetched via the AnimalIndex.GetStatus remote since it's a table and
 	Manager.SyncToClient never replicates those). Clicking a card mirrors it
 	into AnimalStatAndRewards' matching rarity panel and shows that animal's
-	own Cash/Speed reward (IndexConfig.GetAnimalReward), claimable once it's
+	own Cash/Strength reward (IndexConfig.GetAnimalReward), claimable once it's
 	discovered; PetsPanel.ClaimAll takes every unclaimed reward across all
 	biomes in one press. Completing the whole biome is what unlocks its bat.
 
@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 --//Configs
 local AnimalsConfig = require(ReplicatedStorage.Shared.Configs.AnimalsConfig)
+local EggsConfig = require(ReplicatedStorage.Shared.Configs.EggsConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Configs.IndexConfig)
 local BatsConfig = require(ReplicatedStorage.Shared.Configs.BatsConfig)
 local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
@@ -36,10 +37,11 @@ local RemoteConfig = require(ReplicatedStorage.Shared.Configs.RemoteConfig)
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local UIRef = require(script.Parent.UIRef)
+local NoticeCount = require(script.Parent.NoticeCount)
 local PlayerDataClient = require(script.Parent.Parent.Data.PlayerDataClient)
 
 
-local RARITIES = { "Common", "UnCommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Cosmic", "Eternal" }
+local RARITIES = EggsConfig.RARITY_ORDER
 
 local DISCOVERED_COLOR = Color3.new(1, 1, 1)
 local UNDISCOVERED_COLOR = Color3.new(0, 0, 0)
@@ -52,7 +54,7 @@ local content: ScrollingFrame
 local rarityTemplates: { [string]: Frame } = {}
 local statFrames: { [string]: Frame } = {}
 local rewardFrame: Frame
-local speedRewardLabel: TextLabel
+local strengthRewardLabel: TextLabel
 local moneyRewardLabel: TextLabel
 local claimButton: TextButton
 local claimLabel: TextLabel
@@ -95,8 +97,8 @@ local function RefreshReward(animalName: string)
 	if moneyRewardLabel then
 		moneyRewardLabel.Text = NumberFormat.Format(reward.Cash)
 	end
-	if speedRewardLabel then
-		speedRewardLabel.Text = NumberFormat.Format(reward.Speed)
+	if strengthRewardLabel then
+		strengthRewardLabel.Text = NumberFormat.Format(reward.Strength)
 	end
 
 	local discovered = status.Discovered[animalName] == true
@@ -324,7 +326,7 @@ local function OnUnclaimedChanged()
 	local hasUnclaimed = unclaimedValue.Value > 0
 
 	if noticeImage then
-		noticeImage.Visible = hasUnclaimed
+		NoticeCount.Set(noticeImage, unclaimedValue.Value)
 	end
 	SetClaimAllReady(hasUnclaimed)
 	if animalIndexFrame.Visible then
@@ -379,9 +381,9 @@ local function BuildUI()
 	end
 
 	rewardFrame = animalStatAndRewards:WaitForChild("Reward") :: Frame
-	local speedFrame = rewardFrame:WaitForChild("SpeedFrame")
+	local strengthFrame = rewardFrame:WaitForChild("StrengthFrame")
 	local moneyFrame = rewardFrame:WaitForChild("MoneyFrame")
-	speedRewardLabel = speedFrame:WaitForChild("Rewards") :: TextLabel
+	strengthRewardLabel = strengthFrame:WaitForChild("Rewards") :: TextLabel
 	moneyRewardLabel = moneyFrame:WaitForChild("Rewards") :: TextLabel
 
 	local claimRewardsFrame = rewardFrame:WaitForChild("ClaimRewards")

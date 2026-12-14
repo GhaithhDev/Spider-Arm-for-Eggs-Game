@@ -504,6 +504,14 @@ EggsConfig.AreaOrder = { "GreenFields", "WetLands", "SandLands", "WildWoods", "F
 
 -- Shared global scale-roll curve every egg's scale is rolled directly on - one
 -- difficulty curve and one luck knob for every egg, no per-egg range to tune.
+-- Every rarity, commonest first (the Index's tabs, the daily deal's pool).
+EggsConfig.RARITY_ORDER = { "Common", "UnCommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Cosmic", "Eternal" }
+
+-- A rarity's place in RARITY_ORDER (1 = Common), or 0 for an unknown one.
+function EggsConfig.RarityRank(rarity: string?): number
+	return rarity and table.find(EggsConfig.RARITY_ORDER, rarity) or 0
+end
+
 EggsConfig.GLOBAL_SCALE_MIN = 1
 EggsConfig.GLOBAL_SCALE_MAX = 100
 

@@ -12,7 +12,7 @@ TutorialConfig.Sections = {
 	"WaitEgg", -- GrowingEggsService: that egg is ready to hatch
 	"HatchEgg", -- InventoryService: hatched animal granted
 	"PlacePet", -- AnimalsService: animal placed in the pen
-	"Treadmill", -- TreadmillService: player locked onto their treadmill
+	"Station", -- TrainingStationService: player put on their training station
 	"BuyTrail", -- TrailsAndAurasService: a trail granted (cheapest unowned one's cost is given first)
 	"DailyReward", -- DailyRewardsService: a reward claimed (skipped when none is claimable)
 }
@@ -25,7 +25,7 @@ TutorialConfig.Text = {
 	WaitEgg = "Wait for the egg to hatch",
 	HatchEgg = "Hatch the egg!",
 	PlacePet = "Place your pet in your pen.",
-	Treadmill = "Run on the treadmill to get faster!",
+	Station = "Punch the targets at your station to get stronger!",
 	BuyTrail = "Buy a new trail at the Trail Shop!",
 	DailyReward = "Claim your daily reward!",
 }
@@ -44,7 +44,7 @@ TutorialConfig.IndicatorLabel = {
 	PlaceEgg = "Place the egg here",
 	HatchEgg = "Hatch this egg",
 	PlacePet = "Place your pet here",
-	Treadmill = "Run here",
+	Station = "Train here",
 	BuyTrail = "Trail Shop",
 }
 

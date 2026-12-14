@@ -46,7 +46,7 @@ local ReplicatedTween = require(ReplicatedStorage.Shared.Modules.ReplicatedTween
 local AreaEggsService = require(ServerScriptService.Server.Eggs.AreaEggsService)
 local CarryEggsService = require(ServerScriptService.Server.Eggs.CarryEggsService)
 local EternalEggService = require(ServerScriptService.Server.Eggs.EternalEggService)
-local TreadmillService = require(ServerScriptService.Server.Plot.TreadmillService)
+local TrainingStationService = require(ServerScriptService.Server.Training.TrainingStationService)
 local ZoneTrackerService = require(ServerScriptService.Server.Zones.ZoneTrackerService)
 
 local NestResetService = {}
@@ -95,9 +95,9 @@ local function PullPlayersBack(borderPart: BasePart, groundY: number)
 	local players = ZoneTrackerService.GetPlayersInZone(ZoneConfig.Zones.Animals)
 
 	for _, player in players do
-		-- A treadmill lock re-pins its player every Heartbeat and would snap them
+		-- A training station lock re-pins its player every Heartbeat and would snap them
 		-- straight back through the PivotTo below; no-op when they aren't on one.
-		TreadmillService.ReleaseLock(player)
+		TrainingStationService.Release(player)
 
 		local character = player.Character
 		local rootPart = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

@@ -229,7 +229,7 @@ local function isRare(reward: any): boolean
 	if reward.Type == "Pet" or reward.Type == "FreezeGuards" then
 		return true
 	end
-	return (reward.Type == "MoneyBoost" or reward.Type == "SpeedBoost") and (reward.Multiplier or 2) > 2
+	return (reward.Type == "MoneyBoost" or reward.Type == "StrengthBoost") and (reward.Multiplier or 2) > 2
 end
 
 local function playSfx(name: string): Sound?

@@ -32,10 +32,11 @@ local Notify = require(ReplicatedStorage.Shared.Modules.Notify)
 --//Services
 local AnimationService = require(ServerScriptService.Server.Animation.AnimationService)
 local DataManager = require(ServerScriptService.Server.Data.Manager)
+local SpiderArmsService = require(ServerScriptService.Server.SpiderArms.SpiderArmsService)
 -- Injected in Start() from Services: both sit on the far side of require
--- cycles (InventoryService -> MountService, TreadmillService -> MountService).
+-- cycles (InventoryService -> MountService, TrainingStationService -> MountService).
 local AnimalsService
-local TreadmillService
+local TrainingStationService
 
 local AnimalModels = ReplicatedStorage.Shared.Assets.Animals
 
@@ -176,6 +177,7 @@ function MountService.Dismount(player: Player, keepOutOfBase: boolean?)
 	if ride.character.Parent then
 		AnimationService.Stop(ride.character, ride.sitAnimation)
 		ride.humanoid.HipHeight = ride.previousHipHeight
+		SpiderArmsService.SetBodyPaused(player, false)
 	end
 	ride.model:Destroy()
 
@@ -216,7 +218,7 @@ function MountService.Mount(player: Player, animalId: string)
 	if not (character and humanoid and rootPart) or humanoid.Health <= 0 then
 		return
 	end
-	if humanoid.PlatformStand or TreadmillService.IsLocked(player) then
+	if humanoid.PlatformStand or TrainingStationService.IsTraining(player) then
 		Notify.Send(player, "error", "You can't ride right now!")
 		return
 	end
@@ -246,6 +248,10 @@ function MountService.Mount(player: Player, animalId: string)
 	local riderToAnimal = (GetMountPointOffset(model, animalRoot, data.AnimalName) * MountConfig.RIDER_SEAT_OFFSET):Inverse()
 
 	model:PivotTo(riderToAnimal * animalRoot.CFrame:Inverse() * model:GetPivot())
+	-- Riding: the sit animation owns the body, not the arms, so its client sets
+	-- it down off them. (The arms' lift lives on that client; the server's
+	-- HipHeight saved here is always the body's own.)
+	SpiderArmsService.SetBodyPaused(player, true)
 	local previousHipHeight = humanoid.HipHeight
 	local hipHeight = ComputeHipHeight(humanoid, rootPart, GetDropBelowRider(model))
 	humanoid.HipHeight = hipHeight
@@ -342,7 +348,7 @@ end
 
 function MountService.Start(Services)
 	AnimalsService = Services.AnimalsService
-	TreadmillService = Services.TreadmillService
+	TrainingStationService = Services.TrainingStationService
 
 	Net:Connect(RemoteConfig.Mount.Mount.Name, function(player: Player, animalId)
 		if typeof(animalId) ~= "string" then

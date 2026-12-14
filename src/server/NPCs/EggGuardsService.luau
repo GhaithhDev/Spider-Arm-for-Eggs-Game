@@ -486,8 +486,8 @@ local function catchTarget(state, target: BasePart)
 	local rig = target.Parent :: Model
 
 	-- Read before the drop clears it: the eggs' slowdown is part of why they
-	-- got caught, so the Speed offer below has to cover it. The slowest one is
-	-- what was actually setting their speed (see TreadmillService).
+	-- got caught, so the Strength offer below has to cover it. The slowest one is
+	-- what was actually setting their speed (see WalkSpeedService).
 	local carriedEgg = AreaEggsService.GetSlowestCarried(rig)
 	local carryModifier = CarrySpeedConfig.GetModifier(carriedEgg and carriedEgg:GetAttribute("Area"))
 
@@ -499,7 +499,7 @@ local function catchTarget(state, target: BasePart)
 	if victim then
 		Notify.Send(victim, "error", "A guard caught you!")
 		Net:RemoteEvent(RemoteConfig.UIEffects.FlashScreen.Name):FireClient(victim, "Red")
-		PainPointOffersService.OfferSpeed(victim, getChaseSpeed(state), carryModifier, PainPointOffersConfig.CAUGHT_PROMPT_DELAY)
+		PainPointOffersService.OfferStrength(victim, getChaseSpeed(state), carryModifier, PainPointOffersConfig.CAUGHT_PROMPT_DELAY)
 	end
 
 	KnockbackService.RagdollAndKnockback(

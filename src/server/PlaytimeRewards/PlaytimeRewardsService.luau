@@ -39,7 +39,7 @@ local claimed: { [Player]: { [number]: boolean } } = {}
 -- The concrete egg / pet each AreaEgg / AreaPet tier will pay, decided up front
 -- so the card can show exactly what is coming. Session-only like the two above:
 -- a new join re-rolls everything. Only the area kinds appear here - Cash and
--- Speed tiers stay scaled and are resolved client-side against PlayerProgress.
+-- Strength tiers stay scaled and are resolved client-side against PlayerProgress.
 local rolled: { [Player]: { [number]: PlaytimeRewardsConfig.PlaytimeReward } } = {}
 
 local function getStartedAt(player: Player): number?

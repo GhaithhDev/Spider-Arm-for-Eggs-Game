@@ -3,7 +3,7 @@
 
 	Pays out the reward shape DailyRewardsService, PlaytimeRewardsService and
 	FreeGiftsService share (DailyRewardsConfig.DailyReward), including the progress-scaled kinds
-	(CashMinutes, SpeedMinutes, AreaEgg, AreaPet), and owns the numbers those
+	(CashMinutes, StrengthMinutes, AreaEgg, AreaPet), and owns the numbers those
 	kinds - and PacksConfig's Shop packs - are sized from (PlayerProgress).
 
 	GetProgress computes them fresh for every grant. The same numbers are also
@@ -22,6 +22,7 @@ local DailyRewardsConfig = require(ReplicatedStorage.Shared.Configs.DailyRewards
 local EggsConfig = require(ReplicatedStorage.Shared.Configs.EggsConfig)
 
 --//Modules
+local ClaimShowcase = require(ReplicatedStorage.Shared.Modules.ClaimShowcase)
 local PlayerProgress = require(ReplicatedStorage.Shared.Modules.PlayerProgress)
 
 --//Services
@@ -31,8 +32,8 @@ local FreezeGuardsService
 local IndexService
 local InventoryService
 local MoneyBoostService
-local SpeedBoostService
-local TreadmillService
+local StrengthBoostService
+local TrainingStationService
 
 local PUSH_INTERVAL = 1 -- seconds between PlayerProgress pushes
 
@@ -52,7 +53,7 @@ local lastBestArea: { [Player]: string } = {}
 function RewardsService.GetProgress(player: Player): PlayerProgress.Progress
 	return {
 		IncomePerSecond = CurrencyService.GetBaseIncomePerSecond(player),
-		SpeedPerSecond = TreadmillService.GetBaseSpeedPerSecond(player),
+		StrengthPerSecond = TrainingStationService.GetBaseStrengthPerSecond(player),
 		BestArea = IndexService.GetBestArea(player),
 	}
 end
@@ -60,11 +61,11 @@ end
 -- Whether a configured reward can be paid at all - a typo'd name or a missing
 -- amount is a config bug the claim should refuse rather than half-grant.
 function RewardsService.IsValid(reward: DailyRewardsConfig.DailyReward): boolean
-	if reward.Type == "Cash" or reward.Type == "Speed" then
+	if reward.Type == "Cash" or reward.Type == "Strength" then
 		return type(reward.Amount) == "number" and reward.Amount > 0
-	elseif reward.Type == "CashMinutes" or reward.Type == "SpeedMinutes" then
+	elseif reward.Type == "CashMinutes" or reward.Type == "StrengthMinutes" then
 		return type(reward.Minutes) == "number" and reward.Minutes > 0 and type(reward.Amount) == "number"
-	elseif reward.Type == "MoneyBoost" or reward.Type == "SpeedBoost" then
+	elseif reward.Type == "MoneyBoost" or reward.Type == "StrengthBoost" then
 		return type(reward.DurationMinutes) == "number"
 			and reward.DurationMinutes > 0
 			and (reward.Multiplier == nil or (type(reward.Multiplier) == "number" and reward.Multiplier > 1))
@@ -83,7 +84,7 @@ end
 -- The concrete reward an AreaEgg / AreaPet pays if it were claimed right now,
 -- so the card can show that exact egg / pet instead of a generic area name.
 -- Every other kind comes back from Resolve unchanged - CashMinutes and
--- SpeedMinutes deliberately stay scaled, since their cards track income live.
+-- StrengthMinutes deliberately stay scaled, since their cards track income live.
 --
 -- The scale is deliberately not rolled here: a card only shows a name and an
 -- image, so Grant still rolls it fresh at claim time.
@@ -111,13 +112,13 @@ function RewardsService.Grant(player: Player, reward: DailyRewardsConfig.DailyRe
 
 	if resolved.Type == "Cash" then
 		CurrencyService.Add(player, resolved.Amount)
-	elseif resolved.Type == "Speed" then
-		DataManager.Add(player, "Speed", resolved.Amount)
-		TreadmillService.ApplySpeed(player)
+	elseif resolved.Type == "Strength" then
+		DataManager.Add(player, "Strength", resolved.Amount)
+		ClaimShowcase.Strength(player, resolved.Amount)
 	elseif resolved.Type == "MoneyBoost" then
 		MoneyBoostService.Grant(player, resolved.DurationMinutes, resolved.Multiplier)
-	elseif resolved.Type == "SpeedBoost" then
-		SpeedBoostService.Grant(player, resolved.DurationMinutes, resolved.Multiplier)
+	elseif resolved.Type == "StrengthBoost" then
+		StrengthBoostService.Grant(player, resolved.DurationMinutes, resolved.Multiplier)
 	elseif resolved.Type == "FreezeGuards" then
 		FreezeGuardsService.GrantFreeUses(player, resolved.Amount or 1)
 	elseif resolved.Type == "Egg" then
@@ -168,8 +169,8 @@ function RewardsService.Start(Services)
 	IndexService = Services.IndexService
 	InventoryService = Services.InventoryService
 	MoneyBoostService = Services.MoneyBoostService
-	SpeedBoostService = Services.SpeedBoostService
-	TreadmillService = Services.TreadmillService
+	StrengthBoostService = Services.StrengthBoostService
+	TrainingStationService = Services.TrainingStationService
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastBestArea[player] = nil
